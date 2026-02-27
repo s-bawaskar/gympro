@@ -1,229 +1,211 @@
-import { useState, useEffect, useRef } from 'react';
-import { Send, Trash2 } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
+// chatbot.jsx — Full-featured AI Gym Chatbot
+import { useState, useRef, useEffect } from "react";
+import { sendMessage, QUICK_PROMPTS } from "../services/chatService";
+import "./chatbot.css";
+
+const WELCOME_MESSAGE = {
+  id: 1,
+  role: "bot",
+  content:
+    "Hey! 👋 I'm **GymBot**, your personal fitness AI.\n\nI can help you with:\n🥗 **Diet Plans** — Custom nutrition advice\n💪 **Workouts** — Exercise details & form\n📅 **Planning** — Weekly training programs\n🔥 **Motivation** — When you need a push\n😴 **Recovery** — Rest & injury prevention\n\nWhat's your fitness goal today?",
+  timestamp: new Date(),
+};
+
+function formatMessage(text) {
+  text = text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+  text = text.replace(/\*(.*?)\*/g, "<em>$1</em>");
+  text = text.replace(/\n/g, "<br/>");
+  text = text.replace(/(\d+\.\s)/g, '<span class="list-num">$1</span>');
+  return text;
+}
 
 export default function Chatbot() {
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [sessionId] = useState(() => crypto.randomUUID());
-  const [user, setUser] = useState(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [messages, setMessages] = useState([WELCOME_MESSAGE]);
+  const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [showQuickPrompts, setShowQuickPrompts] = useState(true);
   const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
-    const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      setUser(user);
-
-      if (user) {
-        loadChatHistory(user.id);
-      } else {
-        setMessages([
-          { role: 'assistant', content: 'Hello! I am your AI fitness trainer. How can I help you today?', id: 'initial' }
-        ]);
-      }
-    };
-    getUser();
-  }, []);
-
-  useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  useEffect(() => {
+    if (isOpen) inputRef.current?.focus();
+  }, [isOpen]);
 
-  const loadChatHistory = async (userId) => {
-    try {
-      const { data, error } = await supabase
-        .from('chat_messages')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: true });
+  const handleSend = async (text) => {
+    const messageText = text || input.trim();
+    if (!messageText || isLoading) return;
 
-      if (error) throw error;
+    setShowQuickPrompts(false);
+    setError(null);
+    setInput("");
 
-      if (data && data.length > 0) {
-        const formattedMessages = data.map(msg => ({
-          role: msg.is_user ? 'user' : 'assistant',
-          content: msg.message,
-          id: msg.id
-        }));
-        setMessages(formattedMessages);
-      } else {
-        const welcomeMessage = {
-          role: 'assistant',
-          content: 'Hello! I am your AI fitness trainer. How can I help you today?',
-          id: 'initial'
-        };
-        setMessages([welcomeMessage]);
-      }
-    } catch (error) {
-      console.error('Error loading chat history:', error);
-      setMessages([
-        { role: 'assistant', content: 'Hello! I am your AI fitness trainer. How can I help you today?', id: 'initial' }
-      ]);
-    }
-  };
-
-  const saveChatMessage = async (message, isUser) => {
-    if (!user) return;
-
-    try {
-      await supabase
-        .from('chat_messages')
-        .insert({
-          user_id: user.id,
-          message: message,
-          is_user: isUser,
-          session_id: sessionId
-        });
-    } catch (error) {
-      console.error('Error saving message:', error);
-    }
-  };
-
-  const getAIResponse = async (message) => {
-    const responses = {
-      weight: "For weight loss, focus on a calorie deficit with regular cardio and strength training. Aim for 3-5 sessions per week.",
-      muscle: "To build muscle, prioritize progressive overload with weights, consume adequate protein (1.6-2.2g per kg), and get 7-9 hours of sleep.",
-      diet: "A balanced diet should include lean proteins, complex carbs, healthy fats, and plenty of vegetables. Stay hydrated with 2-3 liters of water daily.",
-      cardio: "Mix steady-state cardio with HIIT for best results. Start with 20-30 minutes 3x per week and gradually increase.",
-      default: "I'm here to help with fitness advice! Ask me about workout routines, diet plans, weight loss, muscle building, or general fitness tips."
+    const userMsg = {
+      id: Date.now(),
+      role: "user",
+      content: messageText,
+      timestamp: new Date(),
     };
 
-    const lowerMessage = message.toLowerCase();
-
-    if (lowerMessage.includes('weight') || lowerMessage.includes('lose') || lowerMessage.includes('fat')) {
-      return responses.weight;
-    } else if (lowerMessage.includes('muscle') || lowerMessage.includes('gain') || lowerMessage.includes('bulk')) {
-      return responses.muscle;
-    } else if (lowerMessage.includes('diet') || lowerMessage.includes('food') || lowerMessage.includes('eat')) {
-      return responses.diet;
-    } else if (lowerMessage.includes('cardio') || lowerMessage.includes('running') || lowerMessage.includes('endurance')) {
-      return responses.cardio;
-    }
-
-    return responses.default;
-  };
-
-  const handleSend = async () => {
-    if (!input.trim()) return;
-
-    const userMessage = { role: 'user', content: input, id: crypto.randomUUID() };
-    setMessages(prev => [...prev, userMessage]);
-    await saveChatMessage(input, true);
-    setInput('');
-    setLoading(true);
+    setMessages((prev) => [...prev, userMsg]);
+    setIsLoading(true);
 
     try {
-      const response = await getAIResponse(input);
-      const assistantMessage = { role: 'assistant', content: response, id: crypto.randomUUID() };
-      setMessages(prev => [...prev, assistantMessage]);
-      await saveChatMessage(response, false);
-    } catch (error) {
-      const errorMessage = { role: 'assistant', content: 'Sorry, I encountered an error. Please try again.', id: crypto.randomUUID() };
-      setMessages(prev => [...prev, errorMessage]);
+      const botReply = await sendMessage(messageText, messages);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          role: "bot",
+          content: botReply,
+          timestamp: new Date(),
+        },
+      ]);
+    } catch (err) {
+      setError(err.message);
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
   };
 
-  const handleClearHistory = async () => {
-    if (!user) return;
-
-    if (window.confirm('Are you sure you want to clear all chat history?')) {
-      try {
-        await supabase
-          .from('chat_messages')
-          .delete()
-          .eq('user_id', user.id);
-
-        const welcomeMessage = {
-          role: 'assistant',
-          content: 'Hello! I am your AI fitness trainer. How can I help you today?',
-          id: 'initial'
-        };
-        setMessages([welcomeMessage]);
-      } catch (error) {
-        console.error('Error clearing chat history:', error);
-      }
-    }
-  };
-
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
   };
 
-  return (
-    <div className="flex flex-col h-[600px] bg-white rounded-2xl border border-gray-200 shadow-lg">
-      <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gradient-to-r from-blue-600 to-blue-700 rounded-t-2xl">
-        <h2 className="text-xl font-bold text-white">AI Fitness Trainer</h2>
-        {user && (
-          <button
-            onClick={handleClearHistory}
-            className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-            title="Clear chat history"
-          >
-            <Trash2 className="h-5 w-5 text-white" />
-          </button>
-        )}
-      </div>
+  const clearHistory = () => {
+    setMessages([WELCOME_MESSAGE]);
+    setShowQuickPrompts(true);
+    setError(null);
+  };
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-          >
-            <div
-              className={`max-w-[70%] rounded-lg p-4 ${
-                message.role === 'user'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-900'
-              }`}
-            >
-              {message.content}
-            </div>
-          </div>
-        ))}
-        {loading && (
-          <div className="flex justify-start">
-            <div className="bg-gray-100 text-gray-900 rounded-lg p-4">
-              <div className="flex space-x-2">
-                <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce"></div>
-                <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce delay-100"></div>
-                <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce delay-200"></div>
+  const formatTime = (date) =>
+    date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  return (
+    <>
+      {/* Floating Button */}
+      <button
+        className={`chatbot-fab ${isOpen ? "fab-open" : ""}`}
+        onClick={() => setIsOpen(!isOpen)}
+        aria-label="Open GymBot"
+      >
+        {isOpen ? (
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        ) : (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+        )}
+        {!isOpen && <span className="fab-badge">AI</span>}
+      </button>
+
+      {/* Chat Window */}
+      {isOpen && (
+        <div className="chatbot-window">
+          {/* Header */}
+          <div className="chatbot-header">
+            <div className="chatbot-header-left">
+              <div className="bot-avatar">
+                <span>🤖</span>
+                <span className="online-dot" />
+              </div>
+              <div>
+                <h3>GymBot</h3>
+                <span className="bot-status">
+                  {isLoading ? "Thinking..." : "Your AI Fitness Coach"}
+                </span>
               </div>
             </div>
+            <div className="chatbot-header-right">
+              <button className="icon-btn" onClick={clearHistory} title="Clear chat">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+              </button>
+              <button className="icon-btn" onClick={() => setIsOpen(false)} title="Close">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
           </div>
-        )}
-        <div ref={messagesEndRef} />
-      </div>
 
-      <div className="border-t border-gray-200 p-4">
-        <div className="flex space-x-2">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyPress={handleKeyPress}
-            placeholder="Ask me about workouts, diet, or fitness tips..."
-            className="flex-1 bg-gray-50 text-gray-900 rounded-lg px-4 py-2 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <button
-            onClick={handleSend}
-            disabled={!input.trim() || loading}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Send className="h-5 w-5" />
-          </button>
+          {/* Messages */}
+          <div className="chatbot-messages">
+            {messages.map((msg) => (
+              <div key={msg.id} className={`message-row ${msg.role}`}>
+                {msg.role === "bot" && <div className="msg-avatar">🤖</div>}
+                <div className="message-bubble">
+                  <div
+                    className="message-text"
+                    dangerouslySetInnerHTML={{ __html: formatMessage(msg.content) }}
+                  />
+                  <span className="message-time">{formatTime(msg.timestamp)}</span>
+                </div>
+              </div>
+            ))}
+
+            {isLoading && (
+              <div className="message-row bot">
+                <div className="msg-avatar">🤖</div>
+                <div className="message-bubble typing-bubble">
+                  <span className="dot" />
+                  <span className="dot" />
+                  <span className="dot" />
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <div className="error-banner">
+                ⚠️ {error}
+                <br />
+                <small>Make sure Ollama is running in background</small>
+              </div>
+            )}
+
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Quick Prompts */}
+          {showQuickPrompts && (
+            <div className="quick-prompts">
+              <p className="quick-label">Quick Start</p>
+              <div className="quick-grid">
+                {QUICK_PROMPTS.map((p) => (
+                  <button key={p.label} className="quick-chip" onClick={() => handleSend(p.text)}>
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Input */}
+          <div className="chatbot-input-area">
+            <textarea
+              ref={inputRef}
+              className="chatbot-input"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask about workouts, diet, motivation..."
+              rows={1}
+              disabled={isLoading}
+            />
+            <button
+              className={`send-btn ${input.trim() ? "active" : ""}`}
+              onClick={() => handleSend()}
+              disabled={!input.trim() || isLoading}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+          </div>
+          <p className="powered-by">Powered by DeepSeek · Ollama · Local AI</p>
         </div>
-      </div>
-    </div>
+      )}
+    </>
   );
-}
+}     
