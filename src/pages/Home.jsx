@@ -50,19 +50,22 @@ export default function Home() {
       name: 'Rahul Sharma',
       specialty: 'Weight Loss Specialist',
       experience: 5,
-      description: 'Certified nutrition expert with proven track record in transformative weight loss programs.'
+      description: 'Certified nutrition expert with proven track record in transformative weight loss programs.',
+      image: 'https://images.pexels.com/photos/1229356/pexels-photo-1229356.jpeg?auto=compress&cs=tinysrgb&w=800'
     },
     {
       name: 'Priya Desai',
       specialty: 'Yoga Trainer',
       experience: 6,
-      description: 'International yoga instructor specializing in holistic wellness and flexibility training.'
+      description: 'International yoga instructor specializing in holistic wellness and flexibility training.',
+      image: 'https://images.pexels.com/photos/4056535/pexels-photo-4056535.jpeg?auto=compress&cs=tinysrgb&w=800'
     },
     {
       name: 'Amit Patil',
       specialty: 'Muscle Building',
       experience: 7,
-      description: 'Former bodybuilding champion with expertise in strength training and muscle development.'
+      description: 'Former bodybuilding champion with expertise in strength training and muscle development.',
+      image: 'https://images.pexels.com/photos/1552242/pexels-photo-1552242.jpeg?auto=compress&cs=tinysrgb&w=800'
     }
   ];
 
@@ -76,15 +79,11 @@ export default function Home() {
       <Navbar />
 
       <section className="relative h-screen flex items-center justify-center overflow-hidden">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
+        <img
+          src="https://images.pexels.com/photos/1552252/pexels-photo-1552252.jpeg?auto=compress&cs=tinysrgb&w=1920"
+          alt="Gym background"
           className="absolute inset-0 w-full h-full object-cover z-0"
-        >
-          <source src="https://videos.pexels.com/video-files/3766235/3766235-uhd_2560_1440_25fps.mp4" type="video/mp4" />
-        </video>
+        />
 
         <div className="absolute inset-0 bg-gradient-to-br from-black/70 via-black/60 to-black/70 z-10"></div>
 
@@ -170,14 +169,21 @@ export default function Home() {
 
           <div className="grid md:grid-cols-3 gap-8 mb-12">
             {trainers.map((trainer, index) => (
-              <div key={index} className="bg-gray-50 rounded-2xl p-8 border border-gray-200 hover:shadow-xl hover:-translate-y-2 transition-all duration-300 opacity-0 animate-fade-up" style={{ animationDelay: `${index * 0.2}s` }}>
-                <div className="flex items-center justify-center w-32 h-32 mx-auto mb-6 bg-gradient-to-br from-blue-500 to-blue-700 rounded-full shadow-lg">
-                  <Dumbbell className="h-16 w-16 text-white" />
+              <div key={index} className="bg-white rounded-2xl overflow-hidden border border-gray-200 hover:shadow-xl hover:-translate-y-2 transition-all duration-300 opacity-0 animate-fade-up" style={{ animationDelay: `${index * 0.2}s` }}>
+                <div className="relative h-64 overflow-hidden group">
+                  <img
+                    src={trainer.image}
+                    alt={trainer.name}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
                 </div>
-                <h3 className="text-3xl font-bold text-gray-900 text-center mb-3">{trainer.name}</h3>
-                <p className="text-blue-600 text-center mb-2 font-semibold">{trainer.specialty}</p>
-                <p className="text-gray-500 text-center text-sm mb-4">{trainer.experience} years experience</p>
-                <p className="text-gray-600 text-center text-sm leading-relaxed">{trainer.description}</p>
+                <div className="p-6">
+                  <h3 className="text-2xl font-bold text-gray-900 text-center mb-2">{trainer.name}</h3>
+                  <p className="text-blue-600 text-center mb-1 font-semibold">{trainer.specialty}</p>
+                  <p className="text-gray-500 text-center text-sm mb-3">{trainer.experience} years experience</p>
+                  <p className="text-gray-600 text-center text-sm leading-relaxed">{trainer.description}</p>
+                </div>
               </div>
             ))}
           </div>

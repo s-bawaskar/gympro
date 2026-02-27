@@ -1,5 +1,5 @@
 import Navbar from '../components/Navbar';
-import { Award, Trophy, FileText, Dumbbell } from 'lucide-react';
+import { Award, Trophy, FileText } from 'lucide-react';
 
 export default function Trainers() {
   const trainers = [
@@ -7,6 +7,7 @@ export default function Trainers() {
       name: 'Rahul Sharma',
       specialty: 'Weight Loss Specialist',
       experience: 5,
+      image: 'https://images.pexels.com/photos/1229356/pexels-photo-1229356.jpeg?auto=compress&cs=tinysrgb&w=800',
       achievements: [
         'Certified Nutrition Expert',
         'Weight Loss Coach of the Year 2022',
@@ -24,6 +25,7 @@ export default function Trainers() {
       name: 'Priya Desai',
       specialty: 'Yoga Trainer',
       experience: 6,
+      image: 'https://images.pexels.com/photos/4056535/pexels-photo-4056535.jpeg?auto=compress&cs=tinysrgb&w=800',
       achievements: [
         'International Yoga Day Ambassador 2023',
         'Conducted 1000+ yoga sessions',
@@ -41,6 +43,7 @@ export default function Trainers() {
       name: 'Amit Patil',
       specialty: 'Muscle Building Specialist',
       experience: 7,
+      image: 'https://images.pexels.com/photos/1552242/pexels-photo-1552242.jpeg?auto=compress&cs=tinysrgb&w=800',
       achievements: [
         'Former National Bodybuilding Champion',
         'Trained 300+ competitive athletes',
@@ -58,6 +61,7 @@ export default function Trainers() {
       name: 'Sneha Kulkarni',
       specialty: 'Cardio Trainer',
       experience: 4,
+      image: 'https://images.pexels.com/photos/3757376/pexels-photo-3757376.jpeg?auto=compress&cs=tinysrgb&w=800',
       achievements: [
         'Marathon Runner - Sub 3 hours',
         'HIIT Training Specialist',
@@ -91,13 +95,18 @@ export default function Trainers() {
           {trainers.map((trainer, index) => (
             <div key={index} className="bg-white rounded-2xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 overflow-hidden border border-gray-200 opacity-0 animate-slide-up" style={{ animationDelay: `${index * 0.15}s` }}>
               <div className="grid md:grid-cols-3 gap-8 p-8">
-                <div className="md:col-span-1 text-center">
-                  <div className="flex items-center justify-center w-40 h-40 mx-auto mb-6 bg-gradient-to-br from-blue-500 to-blue-700 rounded-full shadow-xl">
-                    <Dumbbell className="h-20 w-20 text-white" />
+                <div className="md:col-span-1">
+                  <div className="relative w-full h-80 mb-6 rounded-xl overflow-hidden group">
+                    <img
+                      src={trainer.image}
+                      alt={trainer.name}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
                   </div>
-                  <h3 className="text-3xl font-bold text-gray-900 mb-3">{trainer.name}</h3>
-                  <p className="text-blue-600 font-semibold mb-2">{trainer.specialty}</p>
-                  <p className="text-gray-500 text-sm">{trainer.experience} years experience</p>
+                  <h3 className="text-3xl font-bold text-gray-900 mb-3 text-center">{trainer.name}</h3>
+                  <p className="text-blue-600 font-semibold mb-2 text-center">{trainer.specialty}</p>
+                  <p className="text-gray-500 text-sm text-center">{trainer.experience} years experience</p>
                 </div>
 
                 <div className="md:col-span-2 space-y-6">
