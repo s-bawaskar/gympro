@@ -9,6 +9,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import PaymentSuccess from './pages/PaymentSuccess';
 import AITrainer from './pages/AITrainer';
+import FloatingChatbot from './components/FloatingChatbot';
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
           <Route path="/payment-success" element={<PaymentSuccess />} />
           <Route path="/ai-trainer" element={<AITrainer />} />
         </Routes>
+        <FloatingChatbot />
       </div>
     </Router>
   );
